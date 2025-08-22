@@ -12,12 +12,17 @@ import {
   Box
 } from '@mui/material';
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'https://maggiegpt-server-1.onrender.com';
+
 const RegisterPage = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [code, setCode] = useState('');
 
   const navigate = useNavigate();
 
@@ -35,8 +40,13 @@ const RegisterPage = () => {
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (password !== confirm) {
+      setError('Passwords do not match.');
       return;
     }
 
@@ -44,13 +54,31 @@ const RegisterPage = () => {
     setLoading(true);
 
     try {
-      await axios.post('https://maggiegptbackend-1.onrender.com/api/register', { name, email, password });
+      const res = await axios.post(`${BACKEND_URL}/api/register`, { name, email, password });
+      setAwaitingCode(true);
       setLoading(false);
-      navigate('/login');
     } catch (error) {
       setLoading(false);
       setError(error.response?.data?.message || 'Registration failed. Please try again.');
       console.error('Registration failed:', error);
+    }
+  };
+
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    if (!code) {
+      setError('Enter the verification code sent to your email.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      await axios.post(`${BACKEND_URL}/api/verify-register`, { email, code });
+      setLoading(false);
+      navigate('/login');
+    } catch (error) {
+      setLoading(false);
+      setError(error.response?.data?.message || 'Verification failed. Please try again.');
     }
   };
 
@@ -78,10 +106,11 @@ const RegisterPage = () => {
           }}
         >
           <Typography variant="h4" gutterBottom align="center" sx={{ color: '#00ADB5' }}>
-            Register
+            {awaitingCode ? 'Verify Your Email' : 'Register'}
           </Typography>
-          <form onSubmit={handleRegister}>
+          <form onSubmit={awaitingCode ? handleVerify : handleRegister}>
             <Grid container spacing={2}>
+              {!awaitingCode && (
               <Grid item xs={12}>
                 <TextField
                   label="Name"
@@ -93,6 +122,7 @@ const RegisterPage = () => {
                   sx={{ input: { color: '#E0E0E0' }, label: { color: '#9e9e9e' } }}
                 />
               </Grid>
+              )}
               <Grid item xs={12}>
                 <TextField
                   label="Email"
@@ -104,6 +134,7 @@ const RegisterPage = () => {
                   sx={{ input: { color: '#E0E0E0' }, label: { color: '#9e9e9e' } }}
                 />
               </Grid>
+              {!awaitingCode && (
               <Grid item xs={12}>
                 <TextField
                   label="Password"
@@ -116,6 +147,34 @@ const RegisterPage = () => {
                   sx={{ input: { color: '#E0E0E0' }, label: { color: '#9e9e9e' } }}
                 />
               </Grid>
+              )}
+              {!awaitingCode && (
+              <Grid item xs={12}>
+                <TextField
+                  label="Confirm Password"
+                  variant="outlined"
+                  type="password"
+                  fullWidth
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  required
+                  sx={{ input: { color: '#E0E0E0' }, label: { color: '#9e9e9e' } }}
+                />
+              </Grid>
+              )}
+              {awaitingCode && (
+                <Grid item xs={12}>
+                  <TextField
+                    label="Verification Code"
+                    variant="outlined"
+                    fullWidth
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    required
+                    sx={{ input: { color: '#E0E0E0' }, label: { color: '#9e9e9e' } }}
+                  />
+                </Grid>
+              )}
               {error && (
                 <Grid item xs={12}>
                   <Typography color="error" align="center">
@@ -135,7 +194,7 @@ const RegisterPage = () => {
                     fontWeight: 'bold'
                   }}
                 >
-                  {loading ? <CircularProgress size={24} color="inherit" /> : 'Register'}
+                  {loading ? <CircularProgress size={24} color="inherit" /> : awaitingCode ? 'Verify' : 'Register'}
                 </Button>
               </Grid>
             </Grid>

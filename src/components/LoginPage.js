@@ -15,32 +15,58 @@ import {
 } from '@mui/material';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 
+  const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'https://maggiegpt-server-1.onrender.com';
+
 const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [is2FA, setIs2FA] = useState(false);  // To track if 2FA is required
+  const [twoFactorCode, setTwoFactorCode] = useState('');
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (!email || !password) {
+    if (!email || (!is2FA && !password)) {
       setError("Email and password are required.");
       return;
     }
 
     try {
-      const response = await axios.post('https://maggiegptbackend-1.onrender.com/api/login', { email, password });
-      localStorage.setItem('token', response.data.token);
-      navigate('/chat'); 
+      setLoading(true);
+      if (!is2FA) {
+        const response = await axios.post(`${BACKEND_URL}/api/login`, { email, password }, { withCredentials: true });
+        if (response.data?.is2FA) {
+          setIs2FA(true);
+          setError('A 2FA code was sent to your email. Enter it below.');
+          setLoading(false);
+          return;
+        } else {
+          localStorage.setItem('token', response.data.token);
+          setLoading(false);
+          navigate('/chat');
+        }
+      } else {
+        const response = await axios.post(`${BACKEND_URL}/api/verify-2fa`, { email, code: twoFactorCode }, { withCredentials: true });
+        localStorage.setItem('token', response.data.token);
+        setLoading(false);
+        navigate('/chat');
+      }
     } catch (error) {
-      setError('Invalid credentials. Please try again.');
+      setError(error?.response?.data?.message || 'Login failed. Please try again.');
       console.error('Login failed:', error);
+      setLoading(false);
     }
   };
 
+  const handleGoogleLogin = () => {
+    window.location.href = `${BACKEND_URL}/api/auth/google`;
+  };
+
+  
   return (
     <Box
       sx={{
@@ -65,8 +91,9 @@ const LoginPage = () => {
           }}
         >
           <Typography variant="h4" gutterBottom align="center" sx={{ color: '#00ADB5' }}>
-            Login
+            {is2FA ? 'Verify 2FA Code' : 'Login'}
           </Typography>
+          
           <form onSubmit={handleLogin}>
             <Grid container spacing={2}>
               <Grid item xs={12}>
@@ -80,6 +107,7 @@ const LoginPage = () => {
                   sx={{ input: { color: '#E0E0E0' }, label: { color: '#9e9e9e' } }}
                 />
               </Grid>
+              {!is2FA && (
               <Grid item xs={12}>
                 <TextField
                   label="Password"
@@ -105,6 +133,23 @@ const LoginPage = () => {
                   }}
                 />
               </Grid>
+              )}
+
+              {/* Display 2FA input if required */}
+              {is2FA && (
+                <Grid item xs={12}>
+                  <TextField
+                    label="2FA Code"
+                    variant="outlined"
+                    fullWidth
+                    value={twoFactorCode}
+                    onChange={(e) => setTwoFactorCode(e.target.value)}
+                    required
+                    sx={{ input: { color: '#E0E0E0' }, label: { color: '#9e9e9e' } }}
+                  />
+                </Grid>
+              )}
+
               {error && (
                 <Grid item xs={12}>
                   <Typography color="error" align="center" sx={{ color: '#ff4081' }}>
@@ -112,6 +157,7 @@ const LoginPage = () => {
                   </Typography>
                 </Grid>
               )}
+
               <Grid item xs={12}>
                 <Button
                   variant="contained"
@@ -125,11 +171,17 @@ const LoginPage = () => {
                     color: '#fff',
                   }}
                 >
-                  {loading ? <CircularProgress size={24} color="inherit" /> : 'Login'}
+                  {loading ? <CircularProgress size={24} color="inherit" /> : is2FA ? 'Verify 2FA' : 'Login'}
                 </Button>
               </Grid>
+              {!is2FA && (
+                <Grid item xs={12}>
+                 
+                </Grid>
+              )}
             </Grid>
           </form>
+          
           <Box mt={3} textAlign="center">
             <Typography variant="body2" sx={{ color: '#aaa' }}>
               Don't have an account?{' '}

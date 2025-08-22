@@ -1,5 +1,5 @@
-import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import LandingPage from './components/LandingPage';
 import LoginPage from './components/LoginPage';
 import RegisterPage from './components/RegisterPage';
@@ -7,6 +7,16 @@ import ChatPage from './components/ChatPage';
 import Footer from './components/Footer'; // Adjust path if needed
 
 const App = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token');
+    if (token) {
+      localStorage.setItem('token', token);
+      navigate('/chat', { replace: true });
+    }
+  }, [location.search, navigate]);
   const appStyle = {
     display: 'flex',
     flexDirection: 'column',

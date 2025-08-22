@@ -67,7 +67,7 @@ const LandingPage = () => {
   const navigate = useNavigate();
 
   const handleExploreNow = () => {
-    navigate('/login');
+    navigate('/chat');
   };
 
   return (
