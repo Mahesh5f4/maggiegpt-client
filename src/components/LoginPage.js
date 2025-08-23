@@ -27,6 +27,7 @@ const LoginPage = () => {
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const navigate = useNavigate();
 
+  
   const handleLogin = async (e) => {
     e.preventDefault();
 
@@ -44,16 +45,31 @@ const LoginPage = () => {
           setError('A 2FA code was sent to your email. Enter it below.');
           setLoading(false);
           return;
-        } else {
+        } else if (response.data?.accessToken) {
+          localStorage.setItem('token', response.data.accessToken);
+          if (response.data?.refreshToken) localStorage.setItem('refreshToken', response.data.refreshToken);
+          setLoading(false);
+          navigate('/chat');
+        } else if (response.data?.token) {
           localStorage.setItem('token', response.data.token);
           setLoading(false);
           navigate('/chat');
+        } else {
+          setError('Unexpected response from server.');
+          setLoading(false);
         }
       } else {
         const response = await axios.post(`${BACKEND_URL}/api/verify-2fa`, { email, code: twoFactorCode }, { withCredentials: true });
-        localStorage.setItem('token', response.data.token);
-        setLoading(false);
-        navigate('/chat');
+        const token = response.data?.accessToken || response.data?.token;
+        if (token) {
+          localStorage.setItem('token', token);
+          if (response.data?.refreshToken) localStorage.setItem('refreshToken', response.data.refreshToken);
+          setLoading(false);
+          navigate('/chat');
+        } else {
+          setError('Invalid server response.');
+          setLoading(false);
+        }
       }
     } catch (error) {
       setError(error?.response?.data?.message || 'Login failed. Please try again.');

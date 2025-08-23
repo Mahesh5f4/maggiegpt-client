@@ -285,7 +285,7 @@ const ChatPage = () => {
       setSidebarOpen(false);
     }
     if (token) {
-      axios.post(`${BACKEND_URL}/api/new-chat`, {}, { headers: { Authorization: `Bearer ${token}` } })
+      axios.post(`${BACKEND_URL}/api/chat/new`, {}, { headers: { Authorization: `Bearer ${token}` } })
         .then(res => {
           const sid = res.data.sessionId;
           setCurrentSessionId(sid);
@@ -666,6 +666,23 @@ const ChatPage = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, location.search]);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(location.search);
+      const existing = params.get('sessionId');
+      if (currentSessionId && existing !== currentSessionId) {
+        params.set('sessionId', currentSessionId);
+        navigate({ pathname: location.pathname, search: params.toString() }, { replace: false });
+      }
+      if (!currentSessionId && existing) {
+        params.delete('sessionId');
+        navigate({ pathname: location.pathname, search: params.toString() }, { replace: false });
+      }
+    } catch (e) {
+      if (currentSessionId) navigate(`/chat?sessionId=${currentSessionId}`);
+    }
+  }, [currentSessionId, location.pathname, location.search, navigate]);
 
   return (
     <Box sx={{ 
