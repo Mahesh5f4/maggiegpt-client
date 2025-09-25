@@ -67,7 +67,11 @@ const LandingPage = () => {
   const navigate = useNavigate();
 
   const handleExploreNow = () => {
-    navigate('/chat');
+    try {
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+    } catch {}
+    navigate('/explore');
   };
 
   return (

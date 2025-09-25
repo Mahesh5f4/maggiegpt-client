@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { AuthContext } from '../context/AuthContext';
 import {
   TextField,
   Button,
@@ -15,7 +16,7 @@ import {
 } from '@mui/material';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 
-  const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'https://maggiegpt-server-1.onrender.com';
+  const BACKEND_URL = 'http://localhost:5000';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -26,6 +27,7 @@ const LoginPage = () => {
   const [is2FA, setIs2FA] = useState(false);  // To track if 2FA is required
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const navigate = useNavigate();
+  const { login } = useContext(AuthContext);
 
   
   const handleLogin = async (e) => {
@@ -46,12 +48,12 @@ const LoginPage = () => {
           setLoading(false);
           return;
         } else if (response.data?.accessToken) {
-          localStorage.setItem('token', response.data.accessToken);
+          login(response.data.accessToken);
           if (response.data?.refreshToken) localStorage.setItem('refreshToken', response.data.refreshToken);
           setLoading(false);
           navigate('/chat');
         } else if (response.data?.token) {
-          localStorage.setItem('token', response.data.token);
+          login(response.data.token);
           setLoading(false);
           navigate('/chat');
         } else {
@@ -62,7 +64,7 @@ const LoginPage = () => {
         const response = await axios.post(`${BACKEND_URL}/api/verify-2fa`, { email, code: twoFactorCode }, { withCredentials: true });
         const token = response.data?.accessToken || response.data?.token;
         if (token) {
-          localStorage.setItem('token', token);
+          login(token);
           if (response.data?.refreshToken) localStorage.setItem('refreshToken', response.data.refreshToken);
           setLoading(false);
           navigate('/chat');
@@ -191,9 +193,9 @@ const LoginPage = () => {
                 </Button>
               </Grid>
               {!is2FA && (
-                <Grid item xs={12}>
-                 
-                </Grid>
+              <Grid item xs={12}>
+                <Button variant="outlined" fullWidth onClick={handleGoogleLogin} sx={{ color: '#E0E0E0', borderColor: '#00ADB5' }}>Continue with Google</Button>
+              </Grid>
               )}
             </Grid>
           </form>

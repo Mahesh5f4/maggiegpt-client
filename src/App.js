@@ -4,6 +4,8 @@ import LandingPage from './components/LandingPage';
 import LoginPage from './components/LoginPage';
 import RegisterPage from './components/RegisterPage';
 import ChatPage from './components/ChatPage';
+import Dashboard from './components/Dashboard';
+import ProtectedRoute from './components/ProtectedRoute';
 import Footer from './components/Footer'; // Adjust path if needed
 
 const App = () => {
@@ -34,9 +36,11 @@ const App = () => {
       <div style={contentStyle}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/explore" element={<ChatPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
         </Routes>
       </div>
       <Footer />
